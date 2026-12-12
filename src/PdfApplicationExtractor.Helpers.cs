@@ -101,20 +101,11 @@ static partial class PdfApplicationExtractor
     return text[startIndex..endIndex];
   }
 
-  private static string? EmptyToNull(string? value)
-  {
-    return string.IsNullOrWhiteSpace(value) ? null : value;
-  }
+  private static string? EmptyToNull(string? value) => string.IsNullOrWhiteSpace(value) ? null : value;
 
-  private static bool LineEquals(DocumentLine line, string value)
-  {
-    return TextEquals(line.Text, value);
-  }
+  private static bool LineEquals(DocumentLine line, string value) => TextEquals(line.Text, value);
 
-  private static bool TextEquals(string text, string value)
-  {
-    return text.Equals(value, StringComparison.OrdinalIgnoreCase);
-  }
+  private static bool TextEquals(string text, string value) => text.Equals(value, StringComparison.OrdinalIgnoreCase);
 
   private static string? TrimTrailingValueLine(string? block, string? trailingValue)
   {
@@ -203,10 +194,7 @@ static partial class PdfApplicationExtractor
         || text.StartsWith("CANDIDATE REFERENCE:", StringComparison.OrdinalIgnoreCase);
   }
 
-  private static bool LooksLikeSectionHeading(string text)
-  {
-    return NumberedSectionHeadingPattern().IsMatch(text) || text.Equals(text.ToUpperInvariant(), StringComparison.Ordinal);
-  }
+  private static bool LooksLikeSectionHeading(string text) => NumberedSectionHeadingPattern().IsMatch(text) || text.Equals(text.ToUpperInvariant(), StringComparison.Ordinal);
 
   private static string? GetPreviousValue(IReadOnlyList<DocumentLine> lines, int labelIndex)
   {

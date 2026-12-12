@@ -5,10 +5,11 @@ namespace MntParser;
 
 static partial class TextCleaning
 {
-  private static readonly HashSet<string> LowercaseHeadingWords = new(StringComparer.OrdinalIgnoreCase)
-    {
-        "a", "an", "and", "as", "at", "by", "for", "from", "in", "of", "on", "or", "the", "to", "with"
-    };
+  private static readonly HashSet<string> LowercaseHeadingWords =
+  [
+    with(StringComparer.OrdinalIgnoreCase),
+    "a", "an", "and", "as", "at", "by", "for", "from", "in", "of", "on", "or", "the", "to", "with"
+  ];
 
   private static readonly Dictionary<string, string> Replacements = new(StringComparer.Ordinal)
   {
@@ -119,7 +120,6 @@ static partial class TextCleaning
       {
         startsNewSegment = StartsNewParagraph(previous, line, baselineGap);
       }
-
 
       if (!startsNewSegment)
       {
@@ -237,10 +237,7 @@ static partial class TextCleaning
     builder.Append(nextLine);
   }
 
-  private static bool IsListItem(string text)
-  {
-    return ListItemPattern.IsMatch(text);
-  }
+  private static bool IsListItem(string text) => ListItemPattern.IsMatch(text);
 
   private static bool LooksLikeStandaloneHeading(string text)
   {
@@ -274,10 +271,7 @@ static partial class TextCleaning
     return true;
   }
 
-  private static bool EndsSentence(string text)
-  {
-    return text.EndsWith('.') || text.EndsWith('!') || text.EndsWith('?') || text.EndsWith(':');
-  }
+  private static bool EndsSentence(string text) => text.EndsWith('.') || text.EndsWith('!') || text.EndsWith('?') || text.EndsWith(':');
 
   private static bool StartsLikelyParagraph(string text)
   {

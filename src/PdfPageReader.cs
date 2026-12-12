@@ -54,11 +54,15 @@ static partial class PdfPageReader
           || !path[0].Commands.OfType<PdfSubpath.CubicBezierCurve>().Any()
           || path.GetBoundingRectangle() is not { } bounds
           || bounds.Width < 2 || bounds.Width > 5 || Math.Abs(bounds.Width - bounds.Height) > 0.2)
+      {
         continue;
+      }
 
       if (words.Any(word => word.X > bounds.Right && word.X - bounds.Right <= 20
           && Math.Abs(word.Y - bounds.Centroid.Y) <= 3))
+      {
         words.Add(new PositionedWord("\u2022", bounds.Centroid.Y, bounds.Left));
+      }
     }
 
     var groups = new List<List<PositionedWord>>();

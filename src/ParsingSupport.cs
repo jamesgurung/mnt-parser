@@ -105,10 +105,7 @@ static class OrderedFieldParser
     return builder.ToString();
   }
 
-  private static string? CleanValue(string? value)
-  {
-    return string.IsNullOrWhiteSpace(value) ? null : TextCleaning.NormalizeInline(value);
-  }
+  private static string? CleanValue(string? value) => string.IsNullOrWhiteSpace(value) ? null : TextCleaning.NormalizeInline(value);
 
   private sealed record FieldPosition(string Label, int CondensedIndex, int CondensedLength);
 }
@@ -143,16 +140,16 @@ static partial class DateParsing
   public const string MonthPattern = "January|February|March|April|May|June|July|August|September|October|November|December";
   private static readonly string[] FlexibleDateFormats =
   [
-      "MMMM d, yyyy",
-        "d MMMM, yyyy",
-        "dd-MM-yyyy",
-        "d-M-yyyy",
-        "dd/MM/yy",
-        "d/M/yy",
-        "dd/MM/yyyy",
-        "d/M/yyyy",
-        "MMMM yyyy",
-    ];
+    "MMMM d, yyyy",
+    "d MMMM, yyyy",
+    "dd-MM-yyyy",
+    "d-M-yyyy",
+    "dd/MM/yy",
+    "d/M/yy",
+    "dd/MM/yyyy",
+    "d/M/yyyy",
+    "MMMM yyyy"
+  ];
 
   public static string? ParseMonthYear(string? value)
   {
@@ -188,6 +185,7 @@ static partial class DateParsing
 
     return null;
   }
+
   [GeneratedRegex(@"(?<=\d)(st|nd|rd|th)", RegexOptions.IgnoreCase)]
   private static partial Regex OrdinalSuffixPattern();
 }

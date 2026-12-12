@@ -1,14 +1,22 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <TargetFramework>net11.0</TargetFramework>
+    <DefaultItemExcludes>$(DefaultItemExcludes);$(MSBuildProjectDirectory)/../artifacts/**</DefaultItemExcludes>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
-    <SuppressNETCoreSdkPreviewMessage>true</SuppressNETCoreSdkPreviewMessage>
+    <IsPackable>true</IsPackable>
+    <PackageId>MntParser</PackageId>
+    <Version>0.1.0-preview.1</Version>
+    <Authors>James Gurung</Authors>
+    <Description>Extract structured application data from MNT PDF documents.</Description>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="PdfPig" Version="0.1.16" />
+    <None Include="..\README.md" Pack="true" PackagePath="README.md" />
+    <InternalsVisibleTo Include="MntParser.Tests" />
+    <PackageReference Include="PdfPig" Version="0.1.17-alpha-202612060029-d6339" />
   </ItemGroup>
 
 </Project>

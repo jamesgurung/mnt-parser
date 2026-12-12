@@ -20,10 +20,12 @@ static partial class PdfApplicationExtractor
       var label = match.Groups["label"].Value;
       var value = match.Groups["value"].Value;
       if (TextEquals(label, "Reason for Leaving:"))
+      {
         value = TextCleaning.NormalizeInline(string.Join(' ', new[] { value }.Concat(allLines.Skip(index + 1)
             .TakeWhile(next => !InlineFieldPattern().IsMatch(next.Text) && !next.Text.EndsWith(':')
                 && !NumberedSectionHeadingPattern().IsMatch(next.Text))
             .Select(next => next.Text))));
+      }
 
       if (TextEquals(label, "Start Date:"))
       {
@@ -31,20 +33,21 @@ static partial class PdfApplicationExtractor
         value = TextCleaning.NormalizeInline(value.Replace("End Date:", "", StringComparison.OrdinalIgnoreCase));
       }
 
-      return new[]
-      {
+      return
+      [
         new DocumentLine { PageNumber = line.PageNumber, Y = line.Y, Text = value },
         new DocumentLine { PageNumber = line.PageNumber, Y = line.Y, Text = label },
-      };
+      ];
     }).ToList();
 
     var employmentHistoryLines = GetLinesBetween(fieldLines, "2. EMPLOYMENT HISTORY", "GAPS IN EMPLOYMENT HISTORY");
     var employmentGapLines = GetLinesBetween(allLines, "GAPS IN EMPLOYMENT HISTORY", "3. UNIVERSITY DEGREES & DIPLOMAS");
     if (employmentGapLines.Count == 0)
-      employmentGapLines = allLines
+    {
+      employmentGapLines = [.. allLines
           .SkipWhile(line => !LineEquals(line, "Any additional gaps not shown above, please give start date, end date and reason:"))
-          .TakeWhile(line => !LineEquals(line, "3. UNIVERSITY DEGREES & DIPLOMAS"))
-          .ToList();
+          .TakeWhile(line => !LineEquals(line, "3. UNIVERSITY DEGREES & DIPLOMAS"))];
+    }
 
     var universityDegreeLines = GetLinesBetween(fieldLines, "3. UNIVERSITY DEGREES & DIPLOMAS", "4. SECONDARY/FURTHER EDUCATION");
     var secondaryEducationLines = GetLinesBetween(fieldLines, "4. SECONDARY/FURTHER EDUCATION", "5. TRAINING & CONTINUED PROFESSIONAL DEVELOPMENT (CPD)");
@@ -334,18 +337,8 @@ static partial class PdfApplicationExtractor
 
   private static List<ProfessionalBodyMembershipRecord> ParseProfessionalBodiesMembership(IReadOnlyList<DocumentLine> lines)
   {
-    var fieldLabels = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
-        {
-            "Professional Body:",
-            "Membership Level:",
-            "Date:",
-        };
-    var orderedLabels = new[]
-    {
-            "Professional Body:",
-            "Membership Level:",
-            "Date:",
-        };
+    string[] orderedLabels = ["Professional Body:", "Membership Level:", "Date:"];
+    var fieldLabels = orderedLabels.ToHashSet(StringComparer.OrdinalIgnoreCase);
 
     var values = lines
         .Select(line => TextCleaning.NormalizeInline(line.Text))
@@ -376,6 +369,18 @@ static partial class PdfApplicationExtractor
       if (membershipLevelLabelIndex < 0 || dateLabelIndex < 0)
       {
         break;
+      }
+
+      // Three consecutive labels can still have a date. Leave the next body's name for its own row.
+      if (dateLabelIndex + 1 - cursor == orderedLabels.Length && FindToken(values, orderedLabels[0], dateLabelIndex + 1) >= 0)
+      {
+        cursor = dateLabelIndex + 1;
+        if (DateParsing.ParseFlexibleDate(values[cursor]) is { } date)
+        {
+          records.Add(new ProfessionalBodyMembershipRecord { Date = date });
+          cursor++;
+        }
+        continue;
       }
 
       var recordUsesTrailingLabels = UsesTrailingFieldLabels(values, cursor, professionalBodyLabelIndex, membershipLevelLabelIndex);
@@ -478,10 +483,7 @@ static partial class PdfApplicationExtractor
         : TextCleaning.NormalizeInline(string.Join(' ', fieldValueLines));
   }
 
-  private static string? ParseMembershipDate(string? value)
-  {
-    return DateParsing.ParseFlexibleDate(value) ?? value;
-  }
+  private static string? ParseMembershipDate(string? value) => DateParsing.ParseFlexibleDate(value) ?? value;
 
   private static string? NormalizeSalaryText(string? value)
   {
@@ -513,10 +515,7 @@ static partial class PdfApplicationExtractor
         || !string.IsNullOrWhiteSpace(record.Date);
   }
 
-  private static string? ParseSupportingStatement(IReadOnlyList<DocumentLine> lines)
-  {
-    return TextCleaning.NormalizeParagraphText(lines);
-  }
+  private static string? ParseSupportingStatement(IReadOnlyList<DocumentLine> lines) => TextCleaning.NormalizeParagraphText(lines);
 
   private static bool? ParsePartTimeOrJobShare(string sectionText)
   {
@@ -554,7 +553,7 @@ static partial class PdfApplicationExtractor
 
   private static TeacherStatusRecord ParseTeacherStatus(string sectionText)
   {
-    sectionText = Regex.Replace(sectionText, @"Expected\s*Date\s*of\s*Completion:", "Expected Completion:", RegexOptions.IgnoreCase);
+    sectionText = ExpectedCompletionLabelPattern().Replace(sectionText, "Expected Completion:");
     var fields = OrderedFieldParser.Parse(sectionText,
         "Qualified Teacher Status:",
         "Teacher Reference Number:",
@@ -635,6 +634,9 @@ static partial class PdfApplicationExtractor
 
   [GeneratedRegex(@"^#(?=\d)")]
   private static partial Regex SalaryPoundSignPattern();
+
+  [GeneratedRegex(@"Expected\s*Date\s*of\s*Completion:", RegexOptions.IgnoreCase)]
+  private static partial Regex ExpectedCompletionLabelPattern();
 
   [GeneratedRegex(@"Areyou,toyourknowledge,relatedtoorhaveapersonalrelationshipwithanygovernor,academytrustee,member,localgovernor,pupiloremployeeat.+?oranymemberschoolswithintheacademytrust\?:", RegexOptions.IgnoreCase)]
   private static partial Regex RelatedToOrganisationLabelPattern();
